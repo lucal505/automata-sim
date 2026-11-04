@@ -1,5 +1,4 @@
-# automata-sim#
-
+# automata-sim #
 **HW:** Potential technical solutions
 
 ## 1\. Team Identification
