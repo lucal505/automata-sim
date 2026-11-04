@@ -1,0 +1,37 @@
+{
+  "name": "Forest Fire",
+  "dimensions": 2,
+  "neighborhood": "von_neumann",
+  "boundary": {
+    "type": "none"
+  },
+  "states": {
+    "EMPTY": 0,
+    "TREE": 1,
+    "FIRE": 2
+  },
+  "symbols": {
+    "EMPTY": ".",
+    "TREE": "T",
+    "FIRE": "F"
+  },
+  "rules": [
+    {
+      "current_state": "FIRE",
+      "condition": {
+        "type": "always"
+      },
+      "next_state": "EMPTY"
+    },
+    {
+      "current_state": "TREE",
+      "condition": {
+        "type": "neighbor_count",
+        "target_state": "FIRE",
+        "operator": ">=",
+        "value": 1
+      },
+      "next_state": "FIRE"
+    }
+  ]
+}
