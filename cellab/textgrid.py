@@ -1,8 +1,5 @@
-"""Convert grids to text and back, using the automaton's `symbols`."""
-
-
 def grid_to_text(grid, automaton):
-    """Return the grid as lines of symbols separated by spaces (integers if there are no symbols)."""
+    """return the grid as lines of symbols separated by spaces"""
     symbols = automaton.get("symbols")
     if symbols:
         number_to_symbol = {automaton["states"][name]: s for name, s in symbols.items()}
@@ -13,10 +10,7 @@ def grid_to_text(grid, automaton):
 
 
 def text_to_rows(lines, automaton):
-    """Turn a list of strings like "T T . F" into a list of lists of state integers.
-
-    Spaces are ignored. Raises ValueError on an unknown symbol.
-    """
+    """turn a list of strings like "T T . F" into a list of lists of state integers"""
     symbols = automaton.get("symbols")
     if not symbols:
         raise ValueError("the automaton has no symbols, so the grid must be a list of lists of ints")

@@ -1,6 +1,3 @@
-"""One concrete run of an automaton: load + validate experiment JSON,
-build the initial grid, and simulate N generations with engine.step()."""
-
 import numpy as np
 
 from cellab.engine import check_fields, is_int, load_automaton, read_json, step
@@ -12,11 +9,7 @@ INITIAL_MODES = {"manual": {"grid"}, "random": {"seed", "probabilities"}}
 
 
 def validate_experiment(data, where="experiment"):
-    """Check the experiment's fields and types. Raise ValueError on the first problem.
-
-    The contents of the initial state (symbols, states, size) are checked in
-    initial_grid(), because that needs the automaton.
-    """
+    """check the experiments fields and types"""
     check_fields(data, EXPERIMENT_FIELDS, EXPERIMENT_FIELDS, where)
 
     if not isinstance(data["automaton"], str) or not data["automaton"]:
@@ -50,11 +43,7 @@ def validate_experiment(data, where="experiment"):
 
 
 def load_experiment(path):
-    """Read and validate an experiment file and its automaton.
-
-    Returns (experiment, automaton, grid0). Building grid0 here means every
-    problem in the file is reported before anything is simulated.
-    """
+    """read and validate an experiment file and its automaton"""
     experiment = read_json(path)
     validate_experiment(experiment, where=str(path))
     automaton = load_automaton(experiment["automaton"])
@@ -63,7 +52,7 @@ def load_experiment(path):
 
 
 def initial_grid(experiment, automaton, where="initial_state"):
-    """Build generation 0 (manual or random). Raise ValueError if it does not fit the automaton."""
+    """build generation 0 random or manual"""
     init = experiment["initial_state"]
     rows, cols = experiment["size"]
     if init["mode"] == "manual":
@@ -72,7 +61,7 @@ def initial_grid(experiment, automaton, where="initial_state"):
 
 
 def manual_grid(lines, automaton, rows, cols, where):
-    """Grid written by hand: a list of symbol strings, or a list of lists of ints."""
+    """converts manual initial grid lines to a numpy array"""
     if not isinstance(lines, list) or not lines:
         raise ValueError(f"{where}.grid: must be a non-empty list")
 
@@ -101,7 +90,7 @@ def manual_grid(lines, automaton, rows, cols, where):
 
 
 def random_grid(seed, probabilities, automaton, rows, cols, where):
-    """Each cell gets a random state with the given probabilities (same seed -> same grid)."""
+    """builds a random initial grid using the automaton's states and probabilities"""
     if not is_int(seed):
         raise ValueError(f"{where}.seed: must be an integer, got {seed!r}")
     if not isinstance(probabilities, dict) or not probabilities:
@@ -116,7 +105,7 @@ def random_grid(seed, probabilities, automaton, rows, cols, where):
             raise ValueError(f"{where}.probabilities.{name}: must be a number between 0 and 1, "
                              f"got {p!r}")
     total = sum(probabilities.values())
-    if abs(total - 1) > 1e-6:  # small tolerance for float rounding (e.g. 0.1 + 0.2)
+    if abs(total - 1) > 1e-6:  # small error for float rounding
         raise ValueError(f"{where}.probabilities: must sum to 1, got {total}")
 
     values = list(states.values())
@@ -126,11 +115,7 @@ def random_grid(seed, probabilities, automaton, rows, cols, where):
 
 
 def run_generations(grid, automaton, start_generation, count, store_intermediate):
-    """Simulate `count` steps after `grid` (which is generation `start_generation`).
-
-    Returns the generations to store as [{"generation": g, "grid": array}, ...]:
-    all of them if store_intermediate, otherwise only the last one.
-    """
+    """simulate `count` steps after `grid`"""
     stored = []
     last = start_generation + count
     for generation in range(start_generation + 1, last + 1):
@@ -141,6 +126,6 @@ def run_generations(grid, automaton, start_generation, count, store_intermediate
 
 
 def run_experiment(experiment, automaton, grid0):
-    """Generation 0 plus the simulated generations (respecting store_intermediate)."""
+    """generation 0 plus the simulated generations"""
     return [{"generation": 0, "grid": grid0}] + run_generations(
         grid0, automaton, 0, experiment["generations"], experiment["store_intermediate"])

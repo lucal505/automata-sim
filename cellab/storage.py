@@ -1,5 +1,3 @@
-"""Store and recover runs: save_run(), load_run(), resume_run()."""
-
 import json
 import re
 from pathlib import Path
@@ -13,7 +11,7 @@ RUN_FIELDS = {"automaton_name", "automaton_path", "experiment", "generations"}
 
 
 def save_run(path, automaton, experiment, generations):
-    """Write a run file: automaton name/path, the experiment, and the stored generations."""
+    """write a run file: automaton, experiment, generations"""
     run = {
         "automaton_name": automaton["name"],
         "automaton_path": experiment["automaton"],
@@ -22,7 +20,7 @@ def save_run(path, automaton, experiment, generations):
                         for g in generations],
     }
     text = json.dumps(run, indent=2)
-    # Readability: put each list of numbers (one grid row) on a single line.
+    # put each list of numbers on a single line.
     text = re.sub(r"\[\s*(-?\d+(?:,\s*-?\d+)*)\s*\]",
                   lambda m: "[" + re.sub(r",\s*", ", ", m.group(1)) + "]", text)
 
@@ -33,7 +31,7 @@ def save_run(path, automaton, experiment, generations):
 
 
 def load_run(path):
-    """Read a run file; the grids are returned as NumPy arrays."""
+    """read a run file"""
     run = read_json(path)
     if not isinstance(run, dict) or set(run) != RUN_FIELDS:
         raise ValueError(f"{path}: not a run file (expected fields: {', '.join(sorted(RUN_FIELDS))})")
@@ -45,10 +43,7 @@ def load_run(path):
 
 
 def resume_run(path, extra_generations):
-    """Continue a saved run from its last stored generation and save it again.
-
-    Gives the same result as one uninterrupted run (e.g. 10 + 5 == 15).
-    """
+    """continue a saved run from its last stored generation"""
     if not is_int(extra_generations) or extra_generations < 0:
         raise ValueError(f"extra generations must be an integer >= 0, got {extra_generations!r}")
 

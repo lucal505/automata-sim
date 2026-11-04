@@ -1,22 +1,9 @@
-"""What an automaton is and how one step works.
-
-- load_automaton(path): read + validate an automaton JSON file.
-- step(grid, automaton): compute the next generation (pure function).
-- grid_hash(grid): short fingerprint of a grid (later: stable states / cycles).
-
-This module knows nothing about experiments, runs, or run files.
-"""
-
 import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 
-
-# ---------------------------------------------------------------------------
-# Neighborhoods: (row offset, column offset) of every neighbor of a cell.
-# ---------------------------------------------------------------------------
 NEIGHBORHOODS = {
     "moore": [(-1, -1), (-1, 0), (-1, 1),
               (0, -1),           (0, 1),
@@ -24,30 +11,22 @@ NEIGHBORHOODS = {
     "von_neumann": [(-1, 0), (0, -1), (0, 1), (1, 0)],
 }
 
-
-# ---------------------------------------------------------------------------
-# Boundaries: each one adds a temporary 1-cell border around the grid.
-# The border is only used to look up neighbors; it is never stored.
-# ---------------------------------------------------------------------------
-OUTSIDE = -1  # border value for boundary "none": matches no state, so it is never counted
+OUTSIDE = -1  # border value for boundary none, matches no state
 
 
 def pad_none(grid, boundary, states):
-    """No neighbors outside the grid: the border holds a value that is no state."""
+    """no neighbors outside the grid"""
     return np.pad(grid, 1, mode="constant", constant_values=OUTSIDE)
 
-
 def pad_constant(grid, boundary, states):
-    """Cells outside the grid count as the state named in boundary["value"]."""
+    """cells outside the grid count as boundary["value"]"""
     return np.pad(grid, 1, mode="constant", constant_values=states[boundary["value"]])
 
-
 def pad_wrap(grid, boundary, states):
-    """Torus: the border is copied from the opposite edges."""
+    """the border is copied from the opposite edges"""
     return np.pad(grid, 1, mode="wrap")
 
 
-# type -> pad function + extra fields (field name -> kind of value, see check_field)
 BOUNDARIES = {
     "none":     {"pad": pad_none,     "fields": {}},
     "constant": {"pad": pad_constant, "fields": {"value": "state"}},
@@ -55,9 +34,6 @@ BOUNDARIES = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Conditions: each one returns a boolean array (True = condition holds there).
-# ---------------------------------------------------------------------------
 OPERATORS = {
     "==": np.equal,
     "!=": np.not_equal,
@@ -69,11 +45,10 @@ OPERATORS = {
 
 
 def count_neighbors(padded, shape, offsets, state):
-    """For every cell, count the neighbors (in the padded grid) equal to `state`."""
+    """for every cell count the neighbors equal to `state`"""
     rows, cols = shape
     counts = np.zeros(shape, dtype=int)
     for dr, dc in offsets:
-        # The original cell (r, c) sits at (r + 1, c + 1) in the padded grid.
         shifted = padded[1 + dr:1 + dr + rows, 1 + dc:1 + dc + cols]
         counts += (shifted == state)
     return counts
@@ -90,7 +65,6 @@ def condition_neighbor_count(grid, padded, condition, automaton):
     return OPERATORS[condition["operator"]](counts, condition["value"])
 
 
-# type -> mask function + extra fields (field name -> kind of value, see check_field)
 CONDITIONS = {
     "always": {"mask": condition_always, "fields": {}},
     "neighbor_count": {"mask": condition_neighbor_count,
@@ -98,16 +72,8 @@ CONDITIONS = {
 }
 
 
-# ---------------------------------------------------------------------------
-# One step
-# ---------------------------------------------------------------------------
 def step(grid, automaton):
-    """Return the next generation. The input grid is never modified.
-
-    Every new value is computed from the old grid. For each cell the first rule
-    (in order) whose current_state matches and whose condition holds decides the
-    new state; if no rule matches, the cell keeps its state.
-    """
+    """return the next generation"""
     states = automaton["states"]
     boundary = automaton["boundary"]
     padded = BOUNDARIES[boundary["type"]]["pad"](grid, boundary, states)
@@ -123,15 +89,6 @@ def step(grid, automaton):
     return new_grid
 
 
-def grid_hash(grid):
-    """SHA-1 of the grid's shape and contents (same grid -> same hash)."""
-    data = np.ascontiguousarray(grid, dtype=np.int64)
-    return hashlib.sha1(str(data.shape).encode() + data.tobytes()).hexdigest()
-
-
-# ---------------------------------------------------------------------------
-# Loading and validation
-# ---------------------------------------------------------------------------
 AUTOMATON_FIELDS = {"name", "dimensions", "neighborhood", "boundary", "states", "symbols", "rules"}
 AUTOMATON_REQUIRED = AUTOMATON_FIELDS - {"symbols"}
 RULE_FIELDS = {"current_state", "condition", "next_state"}
@@ -139,7 +96,7 @@ ALLOWED_DIMENSIONS = [2]
 
 
 def read_json(path):
-    """Read a JSON file; raise ValueError with a readable message on problems."""
+    """read a JSON file"""
     path = Path(path)
     if not path.is_file():
         raise ValueError(f"file not found: {path}")
@@ -150,12 +107,12 @@ def read_json(path):
 
 
 def is_int(value):
-    """True for real ints (JSON true/false are not accepted as numbers)."""
+    """true for real ints JSON true/false are not accepted as numbers"""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def check_fields(obj, required, allowed, where):
-    """Check that obj is a JSON object with all required and no unknown fields."""
+    """check that obj is a JSON object with all required and no unknown fields"""
     if not isinstance(obj, dict):
         raise ValueError(f"{where}: must be a JSON object")
     missing = [f for f in sorted(required) if f not in obj]
@@ -179,7 +136,7 @@ def check_state_name(value, states, where):
 
 
 def check_field(value, kind, states, where):
-    """Check one extra field of a boundary/condition by its kind."""
+    """check one extra field of a boundary/condition by its kind"""
     if kind == "state":
         check_state_name(value, states, where)
     elif kind == "operator":
@@ -192,7 +149,7 @@ def check_field(value, kind, states, where):
 
 
 def check_typed_object(obj, types, states, where):
-    """Validate a {"type": ..., extra fields...} object against a BOUNDARIES/CONDITIONS table."""
+    """validate a object against a BOUNDARIES/CONDITIONS table."""
     if not isinstance(obj, dict):
         raise ValueError(f"{where}: must be a JSON object")
     if "type" not in obj:
@@ -205,7 +162,7 @@ def check_typed_object(obj, types, states, where):
 
 
 def validate_automaton(data, where="automaton"):
-    """Raise ValueError naming the first problem found; return None if the automaton is valid."""
+    """raise ValueError naming the first problem found"""
     check_fields(data, AUTOMATON_REQUIRED, AUTOMATON_FIELDS, where)
 
     if not isinstance(data["name"], str) or not data["name"].strip():
@@ -226,7 +183,7 @@ def validate_automaton(data, where="automaton"):
     if len(set(numbers)) != len(numbers):
         raise ValueError(f"{where}: states: duplicate state integers {numbers}")
 
-    # symbols (optional): exactly one unique, single, non-space character per state
+    # symbols: exactly one unique, single, non-space character per state
     if "symbols" in data:
         symbols = data["symbols"]
         if not isinstance(symbols, dict):
@@ -257,7 +214,7 @@ def validate_automaton(data, where="automaton"):
 
 
 def load_automaton(path):
-    """Read and validate an automaton JSON file; return it as a dict."""
+    """read and validate an automaton JSON file"""
     data = read_json(path)
     validate_automaton(data, where=str(path))
     return data

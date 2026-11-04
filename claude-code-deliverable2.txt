@@ -1,0 +1,698 @@
+
+> <ide_opened_file>The user opened the file
+  /home/_lucaleonte/Documents/uni/ai/automata-sim/CLAUDE.md in the IDE. This
+  may or may not be related to the current task.</ide_opened_file>
+
+> Implement @docs/PROMPT_deliverable2.md. Follow it exactly: give me the plan
+  first and wait for my OK, then build it step by step and check each part
+  against the example experiments in section 5/
+  ⎿  Read docs/PROMPT_deliverable2.md (291 lines)
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Updated plan
+  ⎿  /plan to preview
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  dont
+     follow step 9 from the plan. dont change the README.MD file
+
+● Updated plan
+  ⎿  /plan to preview
+
+● User approved Claude's plan
+  ⎿  Plan saved to:
+     ~/.claude/plans/implement-docs-prompt-deliverable2-md-fo-crispy-river.md ·
+     /plan to edit
+     CelLab — Deliverable 2 plan
+
+     Context
+
+     The repo has only CLAUDE.md, docs/PROMPT_deliverable2.md and the team's
+     "technical solutions" README.md. Deliverable 2 needs: automaton JSON
+     (world, states, rules) with strict validation, a generic simulator,
+     experiment parameters, saving/loading/resuming runs, and a demo on 3
+     automata. Python 3.14 + NumPy 2.5 are installed locally. No tests, no
+     GUI/NN/NLP, no Rule 30 (§7) until asked.
+
+     Files (build order)
+
+     1. requirements.txt (numpy), .gitignore (.venv/, __pycache__/, runs/),
+        cellab/__init__.py (empty, short docstring).
+     2. cellab/engine.py — knows nothing about experiments or runs.
+        - load_automaton(path) → reads the JSON and calls
+          validate_automaton(data), which raises ValueError("automaton: rule 2:
+          unknown state 'FIER' in next_state")-style messages. It checks for
+          missing and unknown fields, allowed values, unique state ints ≥ 0, ≥ 2
+          states, single-char unique symbols for known states, and the constant
+          boundary value.
+        - NEIGHBOR_OFFSETS = {"moore": [...8 offsets], "von_neumann": [...4]}.
+        - BOUNDARIES = {"none": ..., "constant": ..., "wrap": ...}: each
+          function pads the grid by 1 cell. none pads with -1, a value that
+          matches no state, so missing neighbors are never counted. constant
+          pads with the state's int. wrap uses np.pad(mode="wrap").
+        - count_neighbors(padded, shape, offsets, state_int) → int array: sum of
+          shifted slices == state_int.
+        - CONDITIONS = {"always": ..., "neighbor_count": ...}: each condition
+          returns a boolean mask over the grid. OPERATORS = {"==": np.equal,
+          ...}.
+        - step(grid, automaton): pure. It starts with new = grid.copy() and a
+          decided mask. For each rule in order: mask = (grid == cur) & condition
+          & ~decided, then set new[mask] = next and decided |= mask. Cells that
+          match no rule keep their state.
+        - grid_hash(grid) → SHA-1 of shape + bytes.
+     3. cellab/textgrid.py — grid_to_text(grid, automaton) (symbols separated by
+        spaces, or ints if no symbols) and text_to_grid(rows, automaton)
+        (spaces ignored, unknown symbol → clear error).
+     4. automata/*.json — Brian's Brain (exactly as in the spec), Forest Fire,
+        Crystal Growth.
+     5. cellab/experiment.py — load_experiment(path) + validate_experiment(data,
+        automaton) (same strictness), initial_grid(experiment, automaton) for
+        manual (strings or int lists, size and state checks) and random
+        (default_rng(seed).choice with validated probabilities, missing states =
+        0, sum ≈ 1), and run_experiment(experiment, automaton, start_grid,
+        start_gen, n) → list of (generation, grid), keeping all generations or
+        only the last one according to store_intermediate.
+     6. cellab/storage.py — save_run(path, automaton, automaton_path,
+        experiment, generations) writes JSON with grids as int lists.
+        load_run(path) turns grids back into np.ndarray. resume_run(path,
+        extra): load the run and the automaton from automaton_path, continue
+        from the last stored generation, and append (with store_intermediate:
+        false the old last generation is replaced, so gen 0 + the new last
+        remain). It also updates experiment["generations"] to the new total and
+        saves again.
+     7. run.py — argparse: run.py EXPERIMENT or run.py --resume RUN
+        --generations N. It prints the stored generations (first 10, then "... N
+        more") and the saved path.
+        ValueError/FileNotFoundError/json.JSONDecodeError are caught and printed
+        as Error: ... with exit code 1.
+     8. experiments/*.json — the 4 experiments from §5 (outputs to
+        runs/<name>.json).
+     9. README.md is NOT touched (user decision). The README item from §6 is
+        skipped and will be called out in the final summary.
+
+     Paths in JSON files are relative to the repo root (run commands from
+     there).
+
+     Verification (after each relevant step)
+
+     - After engine + textgrid: a small inline python -c check of the 3 manual
+       examples → generation 1 must match §5 exactly.
+     - python run.py experiments/<each>.json for all 4 → compare the printed
+       generation 1 with §5.
+     - Run forest_fire_random.json twice → cmp the run files (identical).
+     - Resume check: copy the experiment into the scratchpad with generations:
+       10, run it, --resume ... --generations 5, and compare the last grid with
+       a fresh 15-generation run (grid_hash equal).
+     - Broken automaton (scratchpad copy with an unknown state in a rule, plus a
+       couple of other bad fields) → one-line clear error, no traceback.
+     - Then stop and summarize.
+
+  Wrote 2 memories (ctrl+o to expand)
+
+● Write(requirements.txt)
+  ⎿  Wrote 1 line to requirements.txt
+      1 numpy
+
+● Write(.gitignore)
+  ⎿  Wrote 3 lines to .gitignore
+      1 .venv/
+      2 __pycache__/
+      3 runs/
+
+● Write(cellab/__init__.py)
+  ⎿  Wrote 1 line to cellab/__init__.py
+      1 """CelLab: describe a cellular automaton in JSON, simulate it, st
+        ore the generations."""
+
+● Step 1 is done (requirements.txt, .gitignore, cellab/__init__.py). I also
+  saved a note that README.md must not be edited. Next is the engine.
+
+● Write(cellab/engine.py)
+  ⎿  Wrote 263 lines to cellab/engine.py
+       1 """What an automaton is and how one step works.
+       2
+       3 - load_automaton(path): read + validate an automaton JSON file.
+       4 - step(grid, automaton): compute the next generation (pure funct
+         ion).
+       5 - grid_hash(grid): short fingerprint of a grid (later: stable st
+         ates / cycles).
+       6
+       7 This module knows nothing about experiments, runs, or run files.
+       8 """
+     … +255 lines (ctrl+o to expand)
+
+● Now textgrid.py and the 3 automaton files.
+
+● Write(cellab/textgrid.py)
+  ⎿  Wrote 34 lines to cellab/textgrid.py
+       1 """Convert grids to text and back, using the automaton's `symbol
+         s`."""
+       2
+       3
+       4 def grid_to_text(grid, automaton):
+       5     """Return the grid as lines of symbols separated by spaces (
+         integers if there are no symbols)."""
+       6     symbols = automaton.get("symbols")
+       7     if symbols:
+       8         number_to_symbol = {automaton["states"][name]: s for nam
+     … +27 lines (~1 KB) (ctrl+o to expand)
+
+● Write(automata/brians_brain.json)
+  ⎿  Wrote 15 lines to automata/brians_brain.json
+       1 {
+       2   "name": "Brian's Brain",
+       3   "dimensions": 2,
+       4   "neighborhood": "moore",
+       5   "boundary": {"type": "constant", "value": "OFF"},
+       6   "states": {"OFF": 0, "FIRING": 1, "DYING": 2},
+       7   "symbols": {"OFF": ".", "FIRING": "F", "DYING": "D"},
+       8   "rules": [
+       9     {"current_state": "FIRING", "condition": {"type": "always"},
+          "next_state": "DYING"},
+     … +6 lines (ctrl+o to expand)
+
+● Write(automata/forest_fire.json)
+  ⎿  Wrote 14 lines to automata/forest_fire.json
+       1 {
+       2   "name": "Forest Fire",
+       3   "dimensions": 2,
+       4   "neighborhood": "von_neumann",
+       5   "boundary": {"type": "none"},
+       6   "states": {"EMPTY": 0, "TREE": 1, "FIRE": 2},
+       7   "symbols": {"EMPTY": ".", "TREE": "T", "FIRE": "F"},
+       8   "rules": [
+       9     {"current_state": "FIRE", "condition": {"type": "always"}, "
+         next_state": "EMPTY"},
+     … +5 lines (ctrl+o to expand)
+
+● Write(automata/crystal_growth.json)
+  ⎿  Wrote 13 lines to automata/crystal_growth.json
+       1 {
+       2   "name": "Crystal Growth",
+       3   "dimensions": 2,
+       4   "neighborhood": "von_neumann",
+       5   "boundary": {"type": "none"},
+       6   "states": {"EMPTY": 0, "CRYSTAL": 1},
+       7   "symbols": {"EMPTY": ".", "CRYSTAL": "C"},
+       8   "rules": [
+       9     {"current_state": "EMPTY",
+      10      "condition": {"type": "neighbor_count", "target_state": "CR
+     … +4 lines (ctrl+o to expand)
+
+● Checking the engine on its own against the 3 manual examples from §5:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All 3 match §5, and the input grid is left unchanged. Next: experiment.py.
+
+● Write(cellab/experiment.py)
+  ⎿  Wrote 146 lines to cellab/experiment.py
+       1 """One concrete run of an automaton: load + validate experiment
+         JSON,
+       2 build the initial grid, and simulate N generations with engine.s
+         tep()."""
+       3
+       4 import numpy as np
+       5
+       6 from cellab.engine import check_fields, is_int, load_automaton,
+         read_json, step
+       7 from cellab.textgrid import text_to_rows
+     … +139 lines (ctrl+o to expand)
+
+● Update(cellab/experiment.py)  ⎿  Added 1 line, removed 1 line
+      116              raise ValueError(f"{where}.probabilities.{name}: m
+           ust be a number between 0 and 1, "
+      117                               f"got {p!r}")
+      118      total = sum(probabilities.values())
+      119 -    if abs(total - 1) > 1e-9:                                 
+      119 +    if abs(total - 1) > 1e-6:  # small tolerance for float rou
+          +nding (e.g. 0.1 + 0.2)                                        
+      120          raise ValueError(f"{where}.probabilities: must sum to 
+           1, got {total}")
+      121  
+      122      values = list(states.values())
+
+● Write(cellab/storage.py)
+  ⎿  Wrote 70 lines to cellab/storage.py
+       1 """Store and recover runs: save_run(), load_run(), resume_run().
+         """
+       2
+       3 import json
+       4 import re
+       5 from pathlib import Path
+       6
+       7 import numpy as np
+       8
+       9 from cellab.engine import is_int, load_automaton, read_json
+     … +61 lines (ctrl+o to expand)
+
+● Now run.py and the 4 experiment files.
+
+● Write(run.py)
+  ⎿  Wrote 62 lines to run.py
+       1 """Command-line entry point.
+       2
+       3     python run.py experiments/forest_fire_example.json
+       4     python run.py --resume runs/forest_fire_run1.json --generati
+         ons 5
+       5 """
+       6
+       7 import argparse
+       8 import sys
+       9
+     … +53 lines (ctrl+o to expand)
+
+● Write(experiments/brians_brain_example.json)
+  ⎿  Wrote 13 lines to experiments/brians_brain_example.json
+       1 {
+       2   "automaton": "automata/brians_brain.json",
+       3   "size": [3, 5],
+       4   "initial_state": {
+       5     "mode": "manual",
+       6     "grid": [". . F . .",
+       7              ". F . F .",
+       8              ". . . . ."]
+       9   },
+      10   "generations": 1,
+     … +3 lines (ctrl+o to expand)
+
+● Write(experiments/forest_fire_example.json)
+  ⎿  Wrote 11 lines to experiments/forest_fire_example.json
+       1 {
+       2   "automaton": "automata/forest_fire.json",
+       3   "size": [4, 5],
+       4   "initial_state": {
+       5     "mode": "manual",
+       6     "grid": ["TTTT.", "TT.TT", ".TFTT", "TTTTT"]
+       7   },
+       8   "generations": 1,
+       9   "store_intermediate": true,
+      10   "output": "runs/forest_fire_example.json"
+     … +1 line (ctrl+o to expand)
+
+● Write(experiments/crystal_growth_example.json)
+  ⎿  Wrote 15 lines to experiments/crystal_growth_example.json
+       1 {
+       2   "automaton": "automata/crystal_growth.json",
+       3   "size": [5, 5],
+       4   "initial_state": {
+       5     "mode": "manual",
+       6     "grid": [".....",
+       7              ".....",
+       8              "..C..",
+       9              ".....",
+      10              "....."]
+     … +5 lines (ctrl+o to expand)
+
+● Write(experiments/forest_fire_random.json)
+  ⎿  Wrote 12 lines to experiments/forest_fire_random.json
+       1 {
+       2   "automaton": "automata/forest_fire.json",
+       3   "size": [20, 20],
+       4   "initial_state": {
+       5     "mode": "random",
+       6     "seed": 42,
+       7     "probabilities": {"TREE": 0.6, "FIRE": 0.05, "EMPTY": 0.35}
+       8   },
+       9   "generations": 15,
+      10   "store_intermediate": true,
+     … +2 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All 3 CLI runs match §5. Now the random experiment (determinism), resume, and
+  store_intermediate: false:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Same seed gives identical run files, and resume (10 + 5) matches a fresh run
+  of 15 for both store_intermediate values. Last check: broken inputs.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Each error is one readable line. One case got lost because two test files had
+  the same name (the "FF" symbol), so I'm running it separately:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Deliverable 2 is built. All 4 example experiments run from the command line,
+  and generation 1 matches §5 exactly for the 3 manual ones. Resume works. As
+  you asked, I didn't touch README.md, so the README item in §6 is not done.
+  Nothing is committed.
+
+  What was checked
+  - Examples: Brian's Brain, Forest Fire and Crystal Growth each give exactly
+    the generation 1 from §5, and the input grid is never changed.
+  - Same seed, same result: running forest_fire_random.json twice gives
+    byte-identical run files.
+  - Resume: 10 generations plus --resume --generations 5 gives the same result
+    as a fresh run of 15. That holds for every stored generation, not just the
+    last grid, with store_intermediate both true and false.
+  - Broken files: each gives a one-line Error: ... and no traceback. I tried 15
+    cases, for example bad_rule_state.json: rule 2.next_state: unknown state
+    'FIER' (known: EMPTY, TREE, FIRE). The others covered unknown or missing
+    fields, duplicate state integers, a bad neighborhood or operator, a constant
+    boundary without a value, negative or non-integer counts, bad or duplicate
+    symbols, a grid that doesn't match size, probabilities that don't sum to 1,
+    and a missing run file.
+  - No automaton-specific code: a search shows "forest", "brian" and "crystal"
+    appear only in the usage example at the top of run.py.
+
+  Files
+  - cellab/engine.py: loads and checks automaton files, and has step() and
+    grid_hash(). Adding a new condition or boundary type means one new entry in
+    CONDITIONS or BOUNDARIES, giving its function and its extra fields; checking
+    those fields happens automatically.
+  - cellab/experiment.py: loads and checks experiment files, builds generation 0
+    (manual or random), and runs the generations. It uses engine.py; engine.py
+    never uses it.
+  - cellab/storage.py: save_run(), load_run() and resume_run().
+  - cellab/textgrid.py: converts grids to text and back using the symbols.
+  - run.py: the command line.
+  - automata/ (3 automata), experiments/ (4 experiments), requirements.txt,
+    .gitignore.
+
+  Choices I made where the spec didn't say:
+  - With boundary none, the temporary border is filled with -1. No state has
+    that value, so cells outside the grid are never counted as neighbors.
+  - If symbols is given, every state needs one, and a space isn't allowed as a
+    symbol because spaces are ignored in grid text.
+  - On resume, the run file's experiment.generations is updated to the new
+    total. With store_intermediate: false, the file still keeps only generation
+    0 and the new last generation.
+  - Run files put each grid row on one line, so they stay readable.
+  - --generations only works with --resume.
+
+  Still open
+  - The README content from §6 (setup, JSON formats, commands, expected results)
+    doesn't exist anywhere yet. If the team needs it for the lab, I can put it
+    in a separate file such as docs/DELIVERABLE2.md — just say if you want that.
+  - Rule 30 (§7) waits until you ask for it.
+
+> <ide_opened_file>The user opened the file
+  /home/_lucaleonte/Documents/uni/ai/automata-sim/.gitignore in the IDE. This
+  may or may not be related to the current task.</ide_opened_file>
+
+> whats __init__.py for? and __pycahce__ dir?
+
+● cellab/__init__.py tells Python that the cellab/ folder is a package, meaning
+  a folder of modules you can import from. That's what makes these lines in
+  run.py work:
+
+  from cellab.engine import load_automaton
+  from cellab.storage import resume_run, save_run
+
+  Python runs __init__.py the first time anything is imported from cellab. Ours
+  only holds a one-line docstring describing the package, which is all it needs.
+  You could use it later to re-export common functions (e.g. from cellab.engine
+  import step) so others can write from cellab import step, but that isn't
+  needed now.
+
+  (Python 3 can import a folder without __init__.py, as a "namespace package",
+  but that feature is meant for packages split across several folders. Having
+  the file is the normal, explicit way.)
+
+  __pycache__/ is created automatically by Python. The first time a module like
+  engine.py is imported, Python compiles it to bytecode and saves it as e.g.
+  cellab/__pycache__/engine.cpython-314.pyc. Later runs reuse that file and skip
+  compiling, so start-up is a bit faster. If you edit engine.py, Python sees
+  that the .py file is newer and recompiles it.
+
+  - It's safe to delete at any time; it's rebuilt on the next run.
+  - It's in .gitignore because it's generated, specific to the Python version
+    (cpython-314), and would cause pointless changes in git for the other team
+    members.
+  - run.py doesn't get one, because Python only caches modules that are
+    imported, not the script you run directly.
+
+> <ide_opened_file>The user opened the file
+  /home/_lucaleonte/Documents/uni/ai/automata-sim/run.py in the IDE. This may
+  or may not be related to the current task.</ide_opened_file>
+
+> ok but __init__.py doenst have any runnable code inside just a comment'
+
+● Right, and that's fine: what matters is that the file exists, not what's in
+  it. When Python sees a folder with an __init__.py in it, it treats the folder
+  as a normal package. An empty __init__.py is completely standard and is what
+  most small projects use.
+
+  A small correction: the line in ours is a docstring, not a comment:
+
+  """CelLab: describe a cellular automaton in JSON, simulate it, store the
+  generations."""
+
+  Python ignores a comment (# ...), but it keeps a docstring as the package's
+  description. So help(cellab) or cellab.__doc__ shows that text. It's just
+  documentation and doesn't affect how anything runs. You could delete the line
+  and leave the file empty, and everything would still work the same.
+
+  Code only goes into __init__.py when you want something to happen when the
+  package is first imported. The usual example is shortening imports:
+
+  from cellab.engine import step, load_automaton
+
+  With that, people could write from cellab import step. We don't need it now,
+  so the file stays minimal.
+
+> so how exactly this package works??
+
+● The package is 4 small modules, each with one job. Running python run.py
+  experiments/forest_fire_example.json uses them in this order.
+
+  The 4 modules and who imports whom
+
+  run.py
+    ├── experiment.py   load the experiment, build generation 0, run N steps
+    │     ├── engine.py      load + check the automaton, compute ONE step
+    │     └── textgrid.py    turn "T T . F" text into numbers
+    ├── storage.py      save / load / resume run files
+    │     ├── engine.py
+    │     └── experiment.py
+    └── textgrid.py     print grids as text
+
+  engine.py imports nothing from the other modules. It only knows what an
+  automaton is and how to compute one step. Everything else is built on top of
+  it.
+
+  What happens, step by step
+
+  1. Load the experiment with experiment.load_experiment(path):
+  - It reads the experiment JSON and checks every field (size, generations,
+    output, ...).
+  - It calls engine.load_automaton("automata/forest_fire.json"), which reads and
+    checks the automaton JSON. If anything is wrong, for example an unknown
+    state name in a rule, it raises a ValueError with a clear message.
+  - It builds generation 0:
+    - For manual, textgrid.text_to_rows() turns "TTTT." into [1, 1, 1, 1, 0]
+      using symbols and states.
+    - For random, NumPy's random generator picks each cell's state from the
+      probabilities, using the seed.
+  - The result is a NumPy array of ints:
+  [[1 1 1 1 0]
+   [1 1 0 1 1]
+   [0 1 2 1 1]
+   [1 1 1 1 1]]
+
+  2. Simulate with experiment.run_experiment(), which calls engine.step(grid,
+  automaton) once per generation in a loop. It keeps every generation, or only
+  the last one if store_intermediate is false.
+
+  3. One step is engine.step(), the core of the project. For Forest Fire:
+  1. Add a temporary border with BOUNDARIES["none"]. The border is filled with
+     -1, which isn't any state, so cells outside the grid never count as
+     neighbors.
+  2. Go through the rules in order. For each rule, compute a True/False mask
+     over the whole grid:
+     - Rule 1 (FIRE → EMPTY, always): mask = "the cell is FIRE".
+     - Rule 2 (TREE → FIRE if at least 1 FIRE neighbor): mask = "the cell is
+       TREE, and its count of FIRE neighbors is ≥ 1, and no earlier rule already
+       changed it".
+  3. Count neighbors by shifting the padded grid: up, down, left and right for
+     von_neumann (all 8 directions for moore), adding 1 wherever the shifted
+     cell equals FIRE.
+  4. Write the new states into a copy of the grid. Cells that no rule matched
+     keep their old value. The original grid is never changed, so every cell
+     updates at the same time from the old state.
+
+  4. Save with storage.save_run(). It writes runs/forest_fire_example.json,
+  which holds the automaton name and path, the full experiment, and every stored
+  generation as lists of ints.
+
+  5. Print each grid back as symbols with textgrid.grid_to_text().
+
+  Resume
+
+  python run.py --resume runs/x.json --generations 5 calls storage.resume_run().
+  It loads the run file, reloads the automaton from automaton_path, takes the
+  last stored grid, and calls the same run_generations() loop starting from that
+  generation number. It then adds the new generations to the run and saves the
+  file again. Because the same step() runs on the same grid, 10 + 5 gives
+  exactly the same result as 15 in one go.
+
+  Why it's generic
+
+  Nothing in the code mentions Forest Fire, Brian's Brain or Crystal Growth.
+  Everything specific to an automaton lives in its JSON file. The code only
+  looks up types in small tables:
+
+  - NEIGHBORHOODS: "moore" / "von_neumann" → list of neighbor offsets
+  - BOUNDARIES: "none" / "constant" / "wrap" → how to build the border
+  - CONDITIONS: "always" / "neighbor_count" → function that computes the mask
+  - OPERATORS: ">=" etc. → NumPy comparison
+
+  A new automaton is just a new JSON file. A new kind of rule (like rule_table
+  for Rule 30) means one new function plus one new entry in CONDITIONS.
+
+> how can i test it?
+
+● The project deliberately has no automated tests (the spec says no pytest), so
+  you test it by running things and comparing the output with the expected
+  results in §5 of docs/PROMPT_deliverable2.md. Run everything from the repo
+  root.
+
+  0. Setup (once)
+
+  python3 -m venv .venv
+  source .venv/bin/activate        # fish: source .venv/bin/activate.fish
+  pip install -r requirements.txt
+
+  1. The 3 examples
+
+  python run.py experiments/brians_brain_example.json
+  python run.py experiments/forest_fire_example.json
+  python run.py experiments/crystal_growth_example.json
+
+  Compare each printed generation 1 with the grids in §5; they should be
+  identical. The run files are written to runs/, so you can open them too.
+
+  2. Same seed, same result
+
+  python run.py experiments/forest_fire_random.json
+  cp runs/forest_fire_random.json /tmp/first.json
+  python run.py experiments/forest_fire_random.json
+  cmp /tmp/first.json runs/forest_fire_random.json && echo identical
+
+  Then change "seed" to another number in the experiment and run it again. The
+  grid should now be different.
+
+  3. Resume (10 + 5 = 15)
+
+  1. Copy the random experiment twice:
+  cp experiments/forest_fire_random.json /tmp/ff10.json
+  cp experiments/forest_fire_random.json /tmp/ff15.json
+  2. Edit /tmp/ff10.json so it has "generations": 10 and "output":
+     "runs/ff10.json".
+  3. Edit /tmp/ff15.json so it has "output": "runs/ff15.json" (leave it at 15
+     generations).
+  4. Run the first one for 10 generations, resume it for 5 more, and run the
+     second one fresh:
+  python run.py /tmp/ff10.json
+  python run.py --resume runs/ff10.json --generations 5
+  python run.py /tmp/ff15.json
+  5. Compare the two runs:
+  python -c "
+  from cellab.storage import load_run
+  a, b = load_run('runs/ff10.json'), load_run('runs/ff15.json')
+  print((a['generations'][-1]['grid'] == b['generations'][-1]['grid']).all())"
+
+  It should print True.
+
+  4. Broken files
+
+  Copy an automaton, break it, and point an experiment at the copy:
+
+  cp automata/forest_fire.json /tmp/broken.json
+  cp experiments/forest_fire_example.json /tmp/broken_exp.json
+
+  1. In /tmp/broken.json, change "next_state": "FIRE" to "FIER".
+  2. In /tmp/broken_exp.json, set "automaton": "/tmp/broken.json".
+  3. Run it:
+  python run.py /tmp/broken_exp.json
+
+  You should see one clear line like Error: ... rule 2.next_state: unknown state
+  'FIER' ..., not a traceback. Other things worth breaking:
+  - add an unknown field
+  - remove "states"
+  - give two states the same integer
+  - use "operator": "=>"
+  - use "value": -1
+  - set "boundary": {"type": "constant"} with no value
+  - in the experiment: a grid row of the wrong length, an unknown symbol like X,
+    probabilities that don't sum to 1
+
+  5. Try it yourself in Python
+
+  This is the fastest way to experiment with your own grids:
+
+  python
+  import numpy as np
+  from cellab.engine import load_automaton, step
+  from cellab.textgrid import text_to_rows, grid_to_text
+
+  a = load_automaton("automata/brians_brain.json")
+  g = np.array(text_to_rows(["..F..", ".F.F.", "....."], a))
+  for _ in range(3):
+      g = step(g, a)
+      print(grid_to_text(g, a), "\n")
+
+  You can also edit any automaton JSON, for example change the boundary to
+  {"type": "wrap"} or the neighborhood to "moore", and rerun an example to see
+  the effect.
+
+> <ide_opened_file>The user opened the file
+  /home/_lucaleonte/Documents/uni/ai/automata-sim/run.py in the IDE. This may
+  or may not be related to the current task.</ide_opened_file>
+
+> ~/Documents/uni/ai/automata-sim main*
+  ❯ source .venv/bin/activate
+  .venv/bin/activate (line 40): 'case' builtin not inside of switch block
+  case "$(uname)" in
+  ^~~^
+  from sourcing file .venv/bin/activate
+  source: Error while reading file '.venv/bin/activate'
+
+● Your terminal is running fish, but .venv/bin/activate is written for bash/zsh,
+  which is why fish fails on line 40. The venv includes a fish version of the
+  script:
+
+  fish
+  source .venv/bin/activate.fish
+
+  When it works, (.venv) appears in your prompt. Then install NumPy and run an
+  example:
+
+  fish
+  pip install -r requirements.txt
+  python run.py experiments/forest_fire_example.json
+
+  To leave the venv later, run deactivate.
+
+> <ide_opened_file>The user opened the file
+  /home/_lucaleonte/Documents/uni/ai/automata-sim/docs/PROMPT_deliverable2.md
+  in the IDE. This may or may not be related to the current
+  task.</ide_opened_file>
+
+> and for resuimg?
+
+● Resuming continues a run that's already saved, so first run an experiment to
+  create the run file, then resume it:
+
+  fish
+  python run.py experiments/forest_fire_example.json
+  python run.py --resume runs/forest_fire_example.json --generations 5
+
+  - --resume takes the run file in runs/, not the experiment file in
+    experiments/. The run file's path is the "output" field of the experiment,
+    and it's also printed at the end of each run (Run saved to ...).
+  - --generations 5 means 5 more generations, added after the last stored one.
+    Here the run had 1 generation, so after resuming it goes up to generation 6.
+  - The run file is updated in place. You can resume it again as many times as
+    you like, and each time it continues from where it stopped.
+
+  The output lists the stored generations (the first 10 if there are more) and
+  ends with Run saved to runs/forest_fire_example.json. To see the new grids
+  beyond the first 10, open the run file.
+
+  If you run the experiment again (python run.py experiments/...), it starts
+  over from generation 0 and overwrites the run file.
