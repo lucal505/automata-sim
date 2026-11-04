@@ -1,0 +1,11 @@
+{
+  "automaton": "automata/rule_30.json",
+  "size": [13],
+  "initial_state": {
+    "mode": "manual",
+    "grid": "0000001000000"
+  },
+  "generations": 1,
+  "store_intermediate": true,
+  "output": "runs/rule_30_example.json"
+}
