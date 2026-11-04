@@ -1,0 +1,11 @@
+{
+  "automaton": "automata/forest_fire.json",
+  "size": [4, 5],
+  "initial_state": {
+    "mode": "manual",
+    "grid": ["TTTT.", "TT.TT", ".TFTT", "TTTTT"]
+  },
+  "generations": 1,
+  "store_intermediate": true,
+  "output": "runs/forest_fire_example.json"
+}

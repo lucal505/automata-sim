@@ -1,0 +1,13 @@
+{
+  "name": "Crystal Growth",
+  "dimensions": 2,
+  "neighborhood": "von_neumann",
+  "boundary": {"type": "none"},
+  "states": {"EMPTY": 0, "CRYSTAL": 1},
+  "symbols": {"EMPTY": ".", "CRYSTAL": "C"},
+  "rules": [
+    {"current_state": "EMPTY",
+     "condition": {"type": "neighbor_count", "target_state": "CRYSTAL", "operator": "==", "value": 1},
+     "next_state": "CRYSTAL"}
+  ]
+}

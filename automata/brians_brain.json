@@ -1,0 +1,15 @@
+{
+  "name": "Brian's Brain",
+  "dimensions": 2,
+  "neighborhood": "moore",
+  "boundary": {"type": "constant", "value": "OFF"},
+  "states": {"OFF": 0, "FIRING": 1, "DYING": 2},
+  "symbols": {"OFF": ".", "FIRING": "F", "DYING": "D"},
+  "rules": [
+    {"current_state": "FIRING", "condition": {"type": "always"}, "next_state": "DYING"},
+    {"current_state": "DYING",  "condition": {"type": "always"}, "next_state": "OFF"},
+    {"current_state": "OFF",
+     "condition": {"type": "neighbor_count", "target_state": "FIRING", "operator": "==", "value": 2},
+     "next_state": "FIRING"}
+  ]
+}

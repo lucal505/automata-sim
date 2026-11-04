@@ -1,0 +1,13 @@
+{
+  "automaton": "automata/brians_brain.json",
+  "size": [3, 5],
+  "initial_state": {
+    "mode": "manual",
+    "grid": [". . F . .",
+             ". F . F .",
+             ". . . . ."]
+  },
+  "generations": 5,
+  "store_intermediate": true,
+  "output": "runs/brians_brain_example.json"
+}
