@@ -9,7 +9,9 @@ NEIGHBORHOODS = {
               (0, -1),           (0, 1),
               (1, -1),  (1, 0),  (1, 1)],
     "von_neumann": [(-1, 0), (0, -1), (0, 1), (1, 0)],
+    "left_right": [(0, -1), (0, 1)],
 }
+NEIGHBORHOOD_DIMENSIONS = {"moore": 2, "von_neumann": 2, "left_right": 1}
 
 OUTSIDE = -1  # border value for boundary none, matches no state
 
@@ -54,21 +56,35 @@ def count_neighbors(padded, shape, offsets, state):
     return counts
 
 
-def condition_always(grid, padded, condition, automaton):
+def condition_always(grid, padded, rule, automaton):
     return np.ones(grid.shape, dtype=bool)
 
 
-def condition_neighbor_count(grid, padded, condition, automaton):
+def condition_neighbor_count(grid, padded, rule, automaton):
+    condition = rule["condition"]
     offsets = NEIGHBORHOODS[automaton["neighborhood"]]
     target = automaton["states"][condition["target_state"]]
     counts = count_neighbors(padded, grid.shape, offsets, target)
     return OPERATORS[condition["operator"]](counts, condition["value"])
 
 
+def condition_rule_table(grid, padded, rule, automaton):
+    """true where the table maps the cell's "left,current,right" pattern to the rule's next_state."""
+    left = padded[1:-1, :-2]   # value left of each cell
+    right = padded[1:-1, 2:]   # value right of each cell
+    mask = np.zeros(grid.shape, dtype=bool)
+    for pattern, next_state in rule["condition"]["table"].items():
+        if next_state == rule["next_state"]:
+            l, c, r = (int(digit) for digit in pattern)  # "100" -> 1, 0, 0
+            mask |= (left == l) & (grid == c) & (right == r)
+    return mask
+
+
 CONDITIONS = {
     "always": {"mask": condition_always, "fields": {}},
     "neighbor_count": {"mask": condition_neighbor_count,
                        "fields": {"target_state": "state", "operator": "operator", "value": "count"}},
+    "rule_table": {"mask": condition_rule_table, "fields": {"table": "table"}},
 }
 
 
@@ -83,7 +99,7 @@ def step(grid, automaton):
     for rule in automaton["rules"]:
         condition = rule["condition"]
         fires = (grid == states[rule["current_state"]]) & ~decided
-        fires &= CONDITIONS[condition["type"]]["mask"](grid, padded, condition, automaton)
+        fires &= CONDITIONS[condition["type"]]["mask"](grid, padded, rule, automaton)
         new_grid[fires] = states[rule["next_state"]]
         decided |= fires
     return new_grid
@@ -92,7 +108,7 @@ def step(grid, automaton):
 AUTOMATON_FIELDS = {"name", "dimensions", "neighborhood", "boundary", "states", "symbols", "rules"}
 AUTOMATON_REQUIRED = AUTOMATON_FIELDS - {"symbols"}
 RULE_FIELDS = {"current_state", "condition", "next_state"}
-ALLOWED_DIMENSIONS = [2]
+ALLOWED_DIMENSIONS = [1, 2]
 
 
 def read_json(path):
@@ -144,8 +160,29 @@ def check_field(value, kind, states, where):
     elif kind == "count":
         if not is_int(value) or value < 0:
             raise ValueError(f"{where}: must be an integer >= 0, got {value!r}")
+    elif kind == "table":
+        check_rule_table(value, states, where)
     else:
         raise ValueError(f"{where}: unknown field kind {kind!r}")  # programming error
+
+
+def check_rule_table(table, states, where):
+    """The table must map every pattern "left,current,right" (e.g. "100") to a state name."""
+    if not isinstance(table, dict):
+        raise ValueError(f"{where}: must be an object {{\"pattern\": \"STATE\"}}")
+    digits = [str(number) for number in states.values()]
+    if any(len(digit) != 1 for digit in digits):
+        raise ValueError(f"{where}: rule_table needs every state integer to be a single digit (0-9)")
+    patterns = {left + current + right for left in digits for current in digits for right in digits}
+    missing = sorted(patterns - set(table))
+    if missing:
+        raise ValueError(f"{where}: missing pattern(s) {', '.join(missing)} "
+                         f"(the table must contain all {len(patterns)} patterns)")
+    unknown = sorted(set(table) - patterns)
+    if unknown:
+        raise ValueError(f"{where}: unknown pattern(s) {', '.join(unknown)}")
+    for pattern, name in table.items():
+        check_state_name(name, states, f"{where}.{pattern}")
 
 
 def check_typed_object(obj, types, states, where):
@@ -169,6 +206,10 @@ def validate_automaton(data, where="automaton"):
         raise ValueError(f"{where}: name must be a non-empty string")
     check_choice(data["dimensions"], ALLOWED_DIMENSIONS, f"{where}: dimensions")
     check_choice(data["neighborhood"], list(NEIGHBORHOODS), f"{where}: neighborhood")
+    if NEIGHBORHOOD_DIMENSIONS[data["neighborhood"]] != data["dimensions"]:
+        raise ValueError(f"{where}: neighborhood {data['neighborhood']!r} is for "
+                         f"{NEIGHBORHOOD_DIMENSIONS[data['neighborhood']]}D automata, "
+                         f"but dimensions is {data['dimensions']}")
 
     # states
     states = data["states"]
@@ -211,6 +252,13 @@ def validate_automaton(data, where="automaton"):
         check_state_name(rule["current_state"], states, f"{rule_where}.current_state")
         check_state_name(rule["next_state"], states, f"{rule_where}.next_state")
         check_typed_object(rule["condition"], CONDITIONS, states, f"{rule_where}.condition")
+        if rule["condition"]["type"] == "rule_table":
+            # the pattern needs a value on both sides of every cell
+            if data["neighborhood"] != "left_right":
+                raise ValueError(f"{rule_where}: rule_table needs neighborhood 'left_right'")
+            if data["boundary"]["type"] == "none":
+                raise ValueError(f"{rule_where}: rule_table needs a value on both sides of every "
+                                 f"cell, so boundary 'none' is not allowed")
 
 
 def load_automaton(path):

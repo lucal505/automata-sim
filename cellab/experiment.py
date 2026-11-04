@@ -16,9 +16,10 @@ def validate_experiment(data, where="experiment"):
         raise ValueError(f"{where}: automaton must be a path to an automaton JSON file")
 
     size = data["size"]
-    if (not isinstance(size, list) or len(size) != 2
+    if (not isinstance(size, list) or len(size) not in (1, 2)
             or not all(is_int(n) and n >= 1 for n in size)):
-        raise ValueError(f"{where}: size must be [rows, cols], both integers >= 1, got {size!r}")
+        raise ValueError(f"{where}: size must be [rows, cols] (2D) or [length] (1D), "
+                         f"integers >= 1, got {size!r}")
 
     generations = data["generations"]
     if not is_int(generations) or generations < 0:
@@ -47,6 +48,9 @@ def load_experiment(path):
     experiment = read_json(path)
     validate_experiment(experiment, where=str(path))
     automaton = load_automaton(experiment["automaton"])
+    if len(experiment["size"]) != automaton["dimensions"]:
+        raise ValueError(f"{path}: size {experiment['size']} does not match the automaton's "
+                         f"dimensions ({automaton['dimensions']})")
     grid0 = initial_grid(experiment, automaton, where=f"{path}: initial_state")
     return experiment, automaton, grid0
 
@@ -54,9 +58,14 @@ def load_experiment(path):
 def initial_grid(experiment, automaton, where="initial_state"):
     """build generation 0 random or manual"""
     init = experiment["initial_state"]
-    rows, cols = experiment["size"]
+    size = experiment["size"]
+    # a 1D world of length L is stored as a grid with one row: shape (1, L)
+    rows, cols = (1, size[0]) if len(size) == 1 else size
     if init["mode"] == "manual":
-        return manual_grid(init["grid"], automaton, rows, cols, where)
+        lines = init["grid"]
+        if len(size) == 1:
+            lines = [lines]  # "0001000" or [0, 0, 1, ...] is the single row
+        return manual_grid(lines, automaton, rows, cols, where)
     return random_grid(init["seed"], init["probabilities"], automaton, rows, cols, where)
 
 
