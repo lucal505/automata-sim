@@ -1,0 +1,37 @@
+{
+  "name": "Rule 30",
+  "dimensions": 1,
+  "neighborhood": "left_right",
+  "boundary": {
+    "type": "constant",
+    "value": "DEAD"
+  },
+  "states": {
+    "DEAD": 0,
+    "ALIVE": 1
+  },
+  "symbols": {
+    "DEAD": "0",
+    "ALIVE": "1"
+  },
+  "rules": [
+    {
+      "current_state": "DEAD",
+      "condition": {
+        "type": "rule_table",
+        "table": {"111": "DEAD", "110": "DEAD", "101": "DEAD", "100": "ALIVE",
+                  "011": "ALIVE", "010": "ALIVE", "001": "ALIVE", "000": "DEAD"}
+      },
+      "next_state": "ALIVE"
+    },
+    {
+      "current_state": "ALIVE",
+      "condition": {
+        "type": "rule_table",
+        "table": {"111": "DEAD", "110": "DEAD", "101": "DEAD", "100": "ALIVE",
+                  "011": "ALIVE", "010": "ALIVE", "001": "ALIVE", "000": "DEAD"}
+      },
+      "next_state": "DEAD"
+    }
+  ]
+}
