@@ -1,0 +1,12 @@
+{
+  "automaton": "automata/forest_fire.json",
+  "size": [20, 20],
+  "initial_state": {
+    "mode": "random",
+    "seed": 42,
+    "probabilities": {"TREE": 0.6, "FIRE": 0.05, "EMPTY": 0.35}
+  },
+  "generations": 15,
+  "store_intermediate": true,
+  "output": "runs/forest_fire_random.json"
+}

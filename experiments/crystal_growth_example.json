@@ -1,0 +1,15 @@
+{
+  "automaton": "automata/crystal_growth.json",
+  "size": [5, 5],
+  "initial_state": {
+    "mode": "manual",
+    "grid": [".....",
+             ".....",
+             "..C..",
+             ".....",
+             "....."]
+  },
+  "generations": 1,
+  "store_intermediate": true,
+  "output": "runs/crystal_growth_example.json"
+}
