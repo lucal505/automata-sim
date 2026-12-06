@@ -1,0 +1,41 @@
+channels [32, 48, 64, 96, 128], 1465320 parameters, 1404 batches per epoch
+epoch   1  train loss 2.0397  val loss 0.8431  val TREE error 2.06% of cells  2 min  <- best, saved
+epoch   2  train loss 0.9015  val loss 0.4494  val TREE error 0.96% of cells  5 min  <- best, saved
+epoch   3  train loss 0.6086  val loss 0.3843  val TREE error 1.19% of cells  7 min  <- best, saved
+epoch   4  train loss 0.4663  val loss 0.2656  val TREE error 0.34% of cells  9 min  <- best, saved
+epoch   5  train loss 0.3845  val loss 0.2143  val TREE error 0.29% of cells  12 min  <- best, saved
+epoch   6  train loss 0.3363  val loss 0.1749  val TREE error 0.19% of cells  14 min  <- best, saved
+epoch   7  train loss 0.3082  val loss 0.1914  val TREE error 0.18% of cells  17 min
+epoch   8  train loss 0.2845  val loss 0.1535  val TREE error 0.15% of cells  19 min  <- best, saved
+epoch   9  train loss 0.2673  val loss 0.1510  val TREE error 0.20% of cells  22 min  <- best, saved
+epoch  10  train loss 0.2479  val loss 0.1452  val TREE error 0.16% of cells  24 min  <- best, saved
+epoch  11  train loss 0.2387  val loss 0.1289  val TREE error 0.17% of cells  27 min  <- best, saved
+epoch  12  train loss 0.2290  val loss 0.1354  val TREE error 0.20% of cells  29 min
+epoch  13  train loss 0.2151  val loss 0.1178  val TREE error 0.12% of cells  32 min  <- best, saved
+epoch  14  train loss 0.2094  val loss 0.1173  val TREE error 0.14% of cells  34 min  <- best, saved
+epoch  15  train loss 0.1998  val loss 0.1155  val TREE error 0.15% of cells  37 min  <- best, saved
+epoch  16  train loss 0.1928  val loss 0.1031  val TREE error 0.10% of cells  39 min  <- best, saved
+epoch  17  train loss 0.1837  val loss 0.1111  val TREE error 0.09% of cells  42 min
+epoch  18  train loss 0.1770  val loss 0.1041  val TREE error 0.10% of cells  44 min
+epoch  19  train loss 0.1708  val loss 0.0948  val TREE error 0.09% of cells  47 min  <- best, saved
+epoch  20  train loss 0.1658  val loss 0.0935  val TREE error 0.07% of cells  49 min  <- best, saved
+epoch  21  train loss 0.1581  val loss 0.0915  val TREE error 0.09% of cells  52 min  <- best, saved
+epoch  22  train loss 0.1539  val loss 0.0862  val TREE error 0.07% of cells  54 min  <- best, saved
+epoch  23  train loss 0.1458  val loss 0.0850  val TREE error 0.07% of cells  57 min  <- best, saved
+epoch  24  train loss 0.1439  val loss 0.0918  val TREE error 0.08% of cells  59 min
+epoch  25  train loss 0.1386  val loss 0.0803  val TREE error 0.07% of cells  61 min  <- best, saved
+epoch  26  train loss 0.1332  val loss 0.0772  val TREE error 0.07% of cells  68 min  <- best, saved
+epoch  27  train loss 0.1262  val loss 0.0717  val TREE error 0.05% of cells  70 min  <- best, saved
+epoch  28  train loss 0.1253  val loss 0.0703  val TREE error 0.05% of cells  72 min  <- best, saved
+epoch  29  train loss 0.1187  val loss 0.0678  val TREE error 0.05% of cells  75 min  <- best, saved
+epoch  30  train loss 0.1161  val loss 0.0685  val TREE error 0.06% of cells  77 min
+epoch  31  train loss 0.1129  val loss 0.0667  val TREE error 0.05% of cells  79 min  <- best, saved
+epoch  32  train loss 0.1097  val loss 0.0641  val TREE error 0.05% of cells  81 min  <- best, saved
+epoch  33  train loss 0.1068  val loss 0.0635  val TREE error 0.05% of cells  84 min  <- best, saved
+epoch  34  train loss 0.1047  val loss 0.0638  val TREE error 0.05% of cells  86 min
+epoch  35  train loss 0.1023  val loss 0.0625  val TREE error 0.05% of cells  88 min  <- best, saved
+epoch  36  train loss 0.1013  val loss 0.0619  val TREE error 0.05% of cells  91 min  <- best, saved
+epoch  37  train loss 0.1011  val loss 0.0610  val TREE error 0.05% of cells  93 min  <- best, saved
+epoch  38  train loss 0.0998  val loss 0.0603  val TREE error 0.05% of cells  95 min  <- best, saved
+epoch  39  train loss 0.0985  val loss 0.0609  val TREE error 0.04% of cells  98 min
+epoch  40  train loss 0.0984  val loss 0.0605  val TREE error 0.05% of cells  100 min

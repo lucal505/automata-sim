@@ -55,3 +55,56 @@ Because step-by-step simulation becomes computationally inefficient for very lar
 ### C. Natural Language Processing (NLP)
 
 All processing will be performed strictly locally, without relying on external APIs. The input text will be translated into specific JSON text that represents the described automaton. The data will be validated both by the user and code.
+
+---
+
+# How to use the project
+
+Add `-h` to any of the project's commands to see all its options, for example `python run.py -h`.
+
+## Install
+
+```
+python -m venv .venv
+source .venv/bin/activate        # fish: activate.fish, Windows: .venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+## Simulate an automaton
+
+```
+python run.py experiments/forest_fire_random.json
+python run.py --resume runs/forest_fire_random.json --generations 5
+```
+
+- `--resume FILE`: continue a saved run
+- `--generations N`: how many generations to add (only with `--resume`)
+
+## Ask the neural network (only Forest Fire)
+
+```
+python predict.py experiments/forest_fire_nn.json
+```
+
+- `--generations N`: use this N instead of the one in the file
+- `--model ml` or `--model ml2`: the first network or the improved one (default)
+
+## Train again (optional, the networks are already trained)
+
+```
+python -m ml2.dataset
+python -m ml2.train
+python -m ml2.evaluate
+```
+
+For the first network, use `ml` instead of `ml2`. `ml2.evaluate` also needs the dataset from `ml.dataset`.
+
+| Command | Options |
+|---|---|
+| `ml.dataset` | `--n-sims N`: number of forests |
+| `ml2.dataset` | `--scale X`: dataset size (0.1 = ten times smaller) |
+| `ml.train`, `ml2.train` | `--epochs N`, `--channels A B C` (layer sizes), `--tag TEXT` (save under another name) |
+| `ml.evaluate` | `--split val` or `test`, `--model FILE` |
+
+Results: `results/ml/REPORT.md` (first network) and `results/ml2/REPORT.md` (improved network).

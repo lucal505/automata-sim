@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 runs/
+data/
+models/*
+!models/forest_net.pt
+!models/forest_net_v2.pt
