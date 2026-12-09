@@ -86,7 +86,7 @@ the others FIRE is 0, which makes the normal FIRE error look small.
 grid size it never saw.
 
 ## Use in the application
-`answer_question4` in `ml/predict.py` simulates exactly for N ≤ 100 and uses ForestNet above that.
-Forest Fire always stabilizes, so for this automaton an exact simulation stays cheap for any N: it can
+`python predict.py experiments/forest_fire_nn.json --model ml` shows ForestNet's guess next to the
+exact answer of the simulator. Forest Fire always stabilizes, so for this automaton an exact simulation stays cheap for any N: it can
 stop when the grid no longer changes. The network is a demonstration of the method here, and its
 answers are estimates. For N > 100 we ask it for N = 100, the largest value it was trained on.
