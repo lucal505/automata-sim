@@ -40,22 +40,3 @@ def simulate_exact(grid, automaton, n):
             break  # nothing changes anymore
         grid = new_grid
     return dict(zip(config.STATE_NAMES, count_states(grid).tolist()))
-
-
-def answer_question4(grid, automaton, n, state=None, exact_limit=config.N_MAX):
-    """small n: exact simulation; large n: ForestNet
-
-    returns {"method": ..., "answer": all counts, or only the count of `state`}
-    """
-    if automaton != load_forest_fire():
-        raise ValueError("ForestNet was trained only on the Forest Fire automaton")
-    if n < 0:
-        raise ValueError(f"n must be >= 0, got {n}")
-    if state is not None and state not in config.STATE_NAMES:
-        raise ValueError(f"unknown state {state!r} (known: {', '.join(config.STATE_NAMES)})")
-
-    if n <= exact_limit:
-        method, counts = "simulation", simulate_exact(grid, automaton, n)
-    else:
-        method, counts = "neural_network", predict_counts(grid, n)
-    return {"method": method, "answer": counts if state is None else counts[state]}
