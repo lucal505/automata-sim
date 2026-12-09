@@ -73,8 +73,8 @@ def predict_net(model, table):
 
 def mae_r2(prediction, target, n_cells):
     """mean absolute error (in cells) and R2 for one state"""
-    ss_res = ((target - prediction) ** 2).sum()
-    ss_tot = ((target - target.mean()) ** 2).sum()
+    ss_res = ((target - prediction) ** 2).sum()                                 #actual error
+    ss_tot = ((target - target.mean()) ** 2).sum()                              #error of always guessing the average
     return {"mae": float(np.abs(target - prediction).mean() * n_cells),
             "r2": float(1 - ss_res / ss_tot)}
 
