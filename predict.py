@@ -2,6 +2,7 @@
     python predict.py experiments/forest_fire_nn.json
     python predict.py experiments/forest_fire_nn.json --generations 50
     python predict.py experiments/forest_fire_nn.json --model ml      (the first network)
+    python predict.py experiments/forest_fire_nn.json --no-check      (only the network's guess)
 """
 
 import argparse
@@ -69,6 +70,14 @@ def print_comparison(guess, real, n, model):
         print(f"{name:8}{guess[name]:>10}{real[name]:>10}{abs(guess[name] - real[name]):>10}")
 
 
+def print_guess(guess, n, model):
+    """table: only the network's guess, nothing simulated"""
+    print(f"after {n} generations (network: {model})\n")
+    print(f"{'':8}{'network':>10}")
+    for name in STATE_NAMES:
+        print(f"{name:8}{guess[name]:>10}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="CelLab: guess the cell counts of a Forest Fire with the neural network.")
@@ -77,6 +86,8 @@ def main():
                         help="use this number instead of the one in the experiment file")
     parser.add_argument("--model", choices=NETWORKS, default="ml2",
                         help="ml = the first network, ml2 = the improved one (default)")
+    parser.add_argument("--no-check", action="store_true",
+                        help="only show the network's guess, without simulating the real answer")
     args = parser.parse_args()
 
     try:
@@ -94,7 +105,10 @@ def main():
     print(grid_to_text(grid0, automaton) + "\n")
     warn_if_unusual(grid0, args.model)
     guess = NETWORKS[args.model](grid0, n)
-    print_comparison(guess, simulate_exact(grid0, automaton, n), n, args.model)
+    if args.no_check:
+        print_guess(guess, n, args.model)
+    else:
+        print_comparison(guess, simulate_exact(grid0, automaton, n), n, args.model)
 
 
 if __name__ == "__main__":
