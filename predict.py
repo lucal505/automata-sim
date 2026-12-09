@@ -3,6 +3,8 @@
     python predict.py experiments/forest_fire_nn.json --generations 50
     python predict.py experiments/forest_fire_nn.json --model ml      (the first network)
     python predict.py experiments/forest_fire_nn.json --no-check      (only the network's guess)
+    python predict.py experiments/forest_fire_nn.json --show-grid     (print generation 0 even if big)
+    python predict.py experiments/forest_fire_nn.json --hide-grid     (never print generation 0)
 """
 
 import argparse
@@ -37,6 +39,22 @@ from ml.predict import simulate_exact
 
 # the networks to choose from, by folder name
 NETWORKS = {"ml": ml.predict.predict_counts, "ml2": ml2.predict.predict_counts}
+
+# generation 0 is printed only if it has at most this many rows and columns (unless --show-grid)
+MAX_PRINTED_SIDE = 50
+
+
+def print_grid0(grid, automaton, show, hide):
+    """print generation 0, unless it is too big for the terminal or the user asked not to"""
+    rows, cols = grid.shape
+    if show or (not hide and max(rows, cols) <= MAX_PRINTED_SIDE):
+        print(f"{automaton['name']}: generation 0")
+        print(grid_to_text(grid, automaton) + "\n")
+    elif hide:
+        print(f"{automaton['name']}: generation 0 is {rows}x{cols}, not printed\n")
+    else:
+        print(f"{automaton['name']}: generation 0 is {rows}x{cols}, too big to print "
+              f"(use --show-grid to print it)\n")
 
 
 def warn_if_unusual(grid, model):
@@ -88,6 +106,12 @@ def main():
                         help="ml = the first network, ml2 = the improved one (default)")
     parser.add_argument("--no-check", action="store_true",
                         help="only show the network's guess, without simulating the real answer")
+    grid_option = parser.add_mutually_exclusive_group()
+    grid_option.add_argument("--show-grid", action="store_true",
+                             help=f"always print generation 0 (by default only up to "
+                                  f"{MAX_PRINTED_SIDE}x{MAX_PRINTED_SIDE})")
+    grid_option.add_argument("--hide-grid", action="store_true",
+                             help="never print generation 0")
     args = parser.parse_args()
 
     try:
@@ -101,8 +125,7 @@ def main():
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"{automaton['name']}: generation 0")
-    print(grid_to_text(grid0, automaton) + "\n")
+    print_grid0(grid0, automaton, args.show_grid, args.hide_grid)
     warn_if_unusual(grid0, args.model)
     guess = NETWORKS[args.model](grid0, n)
     if args.no_check:
